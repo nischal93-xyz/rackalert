@@ -111,7 +111,10 @@ async def _latency(args) -> int:
                 try:
                     async with asyncio.timeout(10):
                         async for msg in client.messages:
-                            ev = json.loads(msg.payload)
+                            try:
+                                ev = json.loads(msg.payload)
+                            except ValueError:
+                                continue  # e.g. broker healthcheck pings
                             if ev.get("kind") == "activated" and args.target in ev.get("tag", ""):
                                 results.append((time.time() - t0) * 1000)
                                 break

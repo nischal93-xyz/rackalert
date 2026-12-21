@@ -6,16 +6,21 @@
 import { expect, test } from "@playwright/test";
 import { apiPost, codeAhead, enableTwoFactorViaUi, signUpViaUi } from "./helpers";
 
-const LEAK_TARGET = "DH1-LEAK-Z3";
-const LEAK_TAG = "DH1-LEAK-Z3.Detected.ALM";
-
 test("critical leak: <2 s HMI update, step-up ack, audit, clear", async ({ page }, testInfo) => {
   const email = `e2e-${testInfo.project.name}-${Date.now()}@example.com`;
   await signUpViaUi(page, email, `E2E ${testInfo.project.name}`);
   const secret = await enableTwoFactorViaUi(page);
 
-  // Start from a clean plant.
+  // Start from a clean plant, and use a leak zone whose alarm is Normal (earlier runs or
+  // other users may have left a zone unacknowledged on a shared stack).
   await apiPost(page, "/api/sim/faults", undefined, "DELETE");
+  const all: { tag: string; asset: string; state: string }[] = await (
+    await page.request.get("/api/alarms?include_normal=true")
+  ).json();
+  const zone = all.find((a) => a.tag.includes("-LEAK-") && a.state === "normal");
+  test.skip(!zone, "no leak zone in Normal state on this stack");
+  const LEAK_TARGET = zone!.asset;
+  const LEAK_TAG = zone!.tag;
 
   // Overview screen, live.
   await page.goto("/hmi");

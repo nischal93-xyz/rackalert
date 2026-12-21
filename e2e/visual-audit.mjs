@@ -67,6 +67,6 @@ for (const theme of ["light", "dark"]) {
     }
   }
 }
-await page.goto(`${BASE}/login`);
+await post("/api/sim/faults", null, "DELETE"); // leave the plant healthy
 await browser.close();
 console.log("screenshots written to", OUT);

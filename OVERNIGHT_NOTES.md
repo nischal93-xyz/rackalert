@@ -2,7 +2,40 @@
 
 Author: Nischal (`nischal93-xyz`)
 
-_Executive summary is added in Slice 7._
+## Executive summary
+
+**All seven slices are done and green.** RackAlert is a working, installable PWA that turns
+synthetic data center telemetry into ISA-18.2 alarms, pages an on-call roster by Web Push, and
+requires a fresh TOTP code before anyone can acknowledge, shelve or silence a Critical alarm or
+change the roster.
+
+| What | Result |
+|---|---|
+| `docker compose up --build` | Postgres 17, Mosquitto 2, API, simulator, Next.js PWA: all 5 healthy |
+| Backend tests (pytest) | **184 passed** with a real broker; 183 + 1 skipped without; same on PostgreSQL 17 |
+| Playwright E2E (desktop 1280×800 + phone 390×844) | **4/4 passed**, repeatable on a shared stack |
+| Fault inject → HMI tile red in browser | **62–128 ms** (target < 2 s) |
+| Fault inject → alarm event on MQTT (compose) | **p50 11 ms**, max 55 ms (`rackalert-sim latency`, 5 runs) |
+| Frontend | `tsc` clean, `next build` clean, visual audit: 20 screenshots, light + dark |
+| CI | `.github/workflows/ci.yml`: lint, pytest (SQLite + Postgres + Mosquitto), typecheck/build, compose + Playwright |
+
+**Key architecture choices:** a pure, clock-injected alarm domain (easy to prove correct); one
+FastAPI process that owns the alarm runtime, SSE hub and escalation engine; MQTT QoS 1 with
+authenticated, ACL-restricted clients; opaque server-side sessions; step-up via a single 428 →
+dialog → retry pattern; hash-chained, trigger-protected audit log; shadcn/ui components on IBM
+Carbon tokens with ISA-101 colour discipline.
+
+**Cut scope / honest gaps:**
+- Delivery to a *real* phone could not be exercised from the sandbox (push services are not
+  reachable from it). Encryption/VAPID headers are tested against pywebpush; follow
+  `docs/phone-push-setup.md` to verify on a device.
+- Alarm runtime state is in memory: after an API restart conditions are re-derived from live
+  telemetry and unacked alarms re-annunciate. History and audit persist.
+- Single API replica: in-process rate limiter and SSE hub (Redis needed to scale out).
+- No Alembic migrations (`create_all` at start-up). No MQTT TLS in the dev compose file.
+- shadcn components hand-written in shadcn's structure (CLI registry unreachable from sandbox).
+- No GitHub repository was created and nothing was pushed; the repo exists locally with one
+  commit per slice.
 
 ## Slice log
 
@@ -145,3 +178,21 @@ _Executive summary is added in Slice 7._
   1 skipped (MQTT test without broker), so the PG audit triggers are exercised too.
 - Fixed during this slice: sign-out now does a full navigation so a stale `?next=` redirect
   can't bounce the user back into the app.
+
+### Slice 7 — Docs, architecture & CI
+- `README.md`: overview, Mermaid architecture diagram, quick start, CLI, test matrix, and an
+  honest *Simulated vs. Real Field Integration* section (what is fake, payload contract, how to
+  bridge Ignition / Modbus TCP / BACnet/IP, what to add before production, safety disclaimer).
+- `docs/phone-push-setup.md`: secure-context requirement, HTTPS tunnel and Caddy LAN options,
+  per-platform install + subscribe steps (iOS 16.4+ home-screen requirement), troubleshooting,
+  ntfy, signed webhook verification.
+- `docs/security-model.md`: assets/threats table, Argon2id, sessions, CSRF, rate limits, TOTP
+  replay protection, recovery codes, step-up matrix, RBAC, audit trail, push SSRF guard, MQTT ACL,
+  secrets handling.
+- `docs/design-system.md`: Carbon/ISA-101 token tables, palette validation results, typography,
+  motion, component inventory, accessibility checklist, visual-audit findings and fixes.
+- `.github/workflows/ci.yml`, `LICENSE` (MIT), `Makefile`.
+- Final fixes: latency CLI ignores non-JSON broker healthcheck messages; E2E picks a leak zone that
+  is currently Normal so reruns on a shared stack stay green; audit script leaves the plant healthy.
+- Final run: pytest 184 passed (real broker) / 183 + 1 skipped; Playwright 4/4 (62–128 ms);
+  compose latency p50 11 ms.
