@@ -1,0 +1,2 @@
+[console_scripts]
+rackalert-sim = rackalert.simulator.cli:main
