@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{out} exists; use --force to regenerate (this rotates every secret)")
         return 1
     template = (root / args.template).read_text()
-    out.write_text(render(template))
+    out.write_text(render(template), encoding="utf-8", newline="\n")
     out.chmod(0o600)
     print(f"wrote {out} with fresh secrets")
     return 0

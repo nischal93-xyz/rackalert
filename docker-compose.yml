@@ -23,7 +23,8 @@ services:
 
   mosquitto:
     image: eclipse-mosquitto:2
-    entrypoint: ["/bin/sh", "/mosquitto/config/docker-entrypoint.sh"]
+    # Strip CR first so the script also runs from a Windows (CRLF) checkout.
+    entrypoint: ["/bin/sh", "-c", "tr -d '\\r' < /mosquitto/config/docker-entrypoint.sh > /tmp/entrypoint.sh && exec /bin/sh /tmp/entrypoint.sh"]
     environment:
       RACKALERT_MQTT_USERNAME: ${RACKALERT_MQTT_USERNAME:-rackalert-api}
       RACKALERT_MQTT_PASSWORD: ${RACKALERT_MQTT_PASSWORD:?run scripts/bootstrap_dev.py first}
