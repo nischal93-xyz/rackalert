@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from datetime import UTC, datetime
 
 import pytest
@@ -21,11 +22,33 @@ def _reset_clock():
     clock.reset()
 
 
+TEST_DB = os.environ.get("RACKALERT_TEST_DATABASE_URL")  # e.g. a throwaway PostgreSQL
+
+
+def _fresh_db(url: str) -> None:
+    from sqlalchemy import create_engine, text
+
+    eng = create_engine(url)
+    with eng.begin() as conn:
+        # Engines from earlier tests may still hold idle connections: end them.
+        conn.execute(
+            text(
+                "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
+                "WHERE datname = current_database() AND pid <> pg_backend_pid()"
+            )
+        )
+        conn.execute(text("DROP SCHEMA public CASCADE"))
+        conn.execute(text("CREATE SCHEMA public"))
+    eng.dispose()
+
+
 @pytest.fixture
 def settings(tmp_path) -> Settings:
+    if TEST_DB:
+        _fresh_db(TEST_DB)
     return Settings(
         env="test",
-        database_url=f"sqlite:///{tmp_path / 'test.db'}",
+        database_url=TEST_DB or f"sqlite:///{tmp_path / 'test.db'}",
         data_key=SecretBox.generate_key(),
         argon2_time_cost=1,
         argon2_memory_kib=1024,

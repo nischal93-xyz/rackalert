@@ -49,10 +49,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await api("/api/auth/logout", { method: "POST" });
     } finally {
-      setUser(null);
-      router.replace("/login");
+      // Full navigation: drops all in-memory state (live store, step-up dialog, caches).
+      window.location.assign("/login");
     }
-  }, [router]);
+  }, []);
 
   return <Ctx.Provider value={{ user, loading, refresh, logout }}>{children}</Ctx.Provider>;
 }

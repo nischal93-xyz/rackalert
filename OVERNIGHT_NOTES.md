@@ -123,3 +123,25 @@ _Executive summary is added in Slice 7._
   with the code; wrong / replayed codes keep the dialog open with a specific message.
 - Verified: `tsc` clean, `next build` clean, first visual pass at 1280×800 and 390×844 in light and
   dark (`e2e/visual-audit.mjs`); fixed card overflow on phones, HMI value wrapping, session labels.
+
+### Slice 6 — E2E verification & Docker packaging
+- `docker compose up --build` boots **PostgreSQL 17, Mosquitto 2, API, simulator, Next.js PWA**;
+  all five report healthy (healthchecks on every service; API waits for DB + broker health).
+  Optional `--profile https` adds a Caddy front door with an internal CA for LAN phone testing.
+- Images: non-root users, `python:3.12-slim` (API and simulator share one image), Next.js
+  standalone on `node:22-alpine`. Optional `extra_ca` BuildKit secret for TLS-inspecting proxies
+  (needed in this sandbox; nothing environment-specific is baked into the images).
+- Playwright (`e2e/tests/critical-flow.spec.ts`), desktop 1280×800 and phone 390×844 projects:
+  sign up → enable 2FA via QR/secret → inject P1 leak → HMI tile turns P1 → open detail from the
+  tile → Ack → step-up dialog rejects a wrong code, accepts a fresh TOTP → audit trail shows
+  `alarm.acknowledge` with the 2FA mark and an intact hash chain → clear → alarm back to Normal.
+  Second test: sign-out then sign-in requires the TOTP code.
+- Trick worth knowing: tests use the TOTP code for the **next** 30 s step (inside the ±1 drift
+  window) so several confirmations can run back-to-back without sleeping and without tripping
+  replay protection.
+- **Results against the compose stack: 4/4 passed; inject → HMI P1 tile 70 ms (desktop),
+  128 ms (phone)** — requirement was < 2 s.
+- Backend suite also run against PostgreSQL 17 (`RACKALERT_TEST_DATABASE_URL`): 183 passed,
+  1 skipped (MQTT test without broker), so the PG audit triggers are exercised too.
+- Fixed during this slice: sign-out now does a full navigation so a stale `?next=` redirect
+  can't bounce the user back into the app.

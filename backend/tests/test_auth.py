@@ -464,7 +464,10 @@ class TestAudit:
         login(client)
         eng = app.state.ctx.db.engine
         with eng.begin() as conn:
-            conn.execute(text("DROP TRIGGER audit_log_no_update"))
+            if eng.dialect.name == "postgresql":
+                conn.execute(text("DROP TRIGGER audit_log_no_mutation ON audit_log"))
+            else:
+                conn.execute(text("DROP TRIGGER audit_log_no_update"))
             conn.execute(text("UPDATE audit_log SET actor='mallory' WHERE id=1"))
         with app.state.ctx.db.SessionLocal() as db:
             rep = verify_chain(db)

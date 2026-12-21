@@ -1,0 +1,100 @@
+# RackAlert full stack:  python scripts/bootstrap_dev.py && docker compose up --build
+# Then open http://localhost:3000  (see docs/phone-push-setup.md for phones / HTTPS)
+name: rackalert
+
+x-backend-env: &backend-env
+  env_file: .env
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-rackalert}
+      POSTGRES_DB: ${POSTGRES_DB:-rackalert}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/bootstrap_dev.py first}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    entrypoint: ["/bin/sh", "/mosquitto/config/docker-entrypoint.sh"]
+    environment:
+      RACKALERT_MQTT_USERNAME: ${RACKALERT_MQTT_USERNAME:-rackalert-api}
+      RACKALERT_MQTT_PASSWORD: ${RACKALERT_MQTT_PASSWORD:?run scripts/bootstrap_dev.py first}
+      SIMULATOR_MQTT_USERNAME: ${SIMULATOR_MQTT_USERNAME:-rackalert-sim}
+      SIMULATOR_MQTT_PASSWORD: ${SIMULATOR_MQTT_PASSWORD:?run scripts/bootstrap_dev.py first}
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/acl:/mosquitto/config/acl:ro
+      - ./mosquitto/docker-entrypoint.sh:/mosquitto/config/docker-entrypoint.sh:ro
+      - mqtt-data:/mosquitto/data
+    ports:
+      - "127.0.0.1:1883:1883" # for `rackalert-sim latency` from the host
+    healthcheck:
+      test: ["CMD-SHELL", "mosquitto_pub -h 127.0.0.1 -q 1 -u \"$$RACKALERT_MQTT_USERNAME\" -P \"$$RACKALERT_MQTT_PASSWORD\" -t rackalert/alarms/_healthcheck -m ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    <<: *backend-env
+    environment:
+      RACKALERT_MQTT_ENABLED: "true"
+      RACKALERT_MQTT_HOST: mosquitto
+      RACKALERT_SIMULATOR_URL: http://simulator:8100
+    depends_on:
+      db: { condition: service_healthy }
+      mosquitto: { condition: service_healthy }
+    restart: unless-stopped
+
+  simulator:
+    build: ./backend
+    <<: *backend-env
+    command: ["rackalert-sim", "--mqtt-host", "mosquitto", "serve", "--port", "8100"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      mosquitto: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:8100:8100" # fault-injection REST/CLI from the host (token protected)
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        API_URL: http://api:8000
+    depends_on:
+      api: { condition: service_healthy }
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+  # Optional HTTPS front door for testing on phones over the LAN:
+  #   docker compose --profile https up --build   ->  https://<your-lan-ip>:8443
+  https:
+    profiles: ["https"]
+    image: caddy:2-alpine
+    command: ["caddy", "reverse-proxy", "--from", "https://:8443", "--to", "web:3000", "--internal-certs"]
+    ports:
+      - "8443:8443"
+    volumes:
+      - caddy-data:/data
+    depends_on:
+      - web
+
+volumes:
+  db-data:
+  mqtt-data:
+  caddy-data:
