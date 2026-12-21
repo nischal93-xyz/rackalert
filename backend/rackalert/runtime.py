@@ -178,6 +178,7 @@ class AlarmRuntime:
         self.trends: dict[str, deque[tuple[float, float]]] = {}
         self.ingest_latency = LatencyStats()
         self.listeners: list[Listener] = []
+        self.tickers: list[Callable[[], object]] = []
         self._writer = ThreadPoolExecutor(max_workers=1, thread_name_prefix="historian")
         self._tasks: list[asyncio.Task] = []
         self._mqtt_out: asyncio.Queue | None = None
@@ -323,6 +324,8 @@ class AlarmRuntime:
             await asyncio.sleep(self.settings.engine_tick_seconds)
             try:
                 self.tick()
+                for fn in self.tickers:
+                    fn()
             except Exception:  # pragma: no cover
                 log.exception("tick failed")
 

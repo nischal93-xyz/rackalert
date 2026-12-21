@@ -72,3 +72,29 @@ _Executive summary is added in Slice 7._
 - Cut scope: alarm runtime state is in memory; on API restart the engine re-derives conditions
   from live telemetry (unacked alarms re-annunciate). History/audit are persisted.
 - Tests: 159 passed (incl. MQTT integration against a real broker, skipped when none is set).
+
+### Slice 4 — Escalation engine & real-time phone push
+- `domain/escalation.py`: pure engine. A policy = priorities + ordered steps
+  (`Primary → +30 s → Backup → +60 s → Manager`). Annunciated entry into Active Unacked
+  (activation, unshelve, shelve expiry) opens an incident and pages step 0; `tick()` pages the
+  next step when due. Any exit from Active Unacked (ack, clear, shelve) or a silence ends it.
+  Chattering (non-annunciated) activations never page.
+- Roster editing (`PUT /api/roster/{id}`) is admin-only, needs step-up 2FA, and writes a
+  before/after diff to the audit trail. Role changes are step-up protected too.
+- Channels: Web Push (pywebpush, aes128gcm + VAPID, `Urgency: high` for P1/P2, TTL 10 min for
+  P1), per-user ntfy topic + optional global ntfy topic, HMAC-SHA256 signed webhook
+  (`X-RackAlert-Timestamp` / `X-RackAlert-Signature`, 5-min replay window, verifier included).
+  Every attempt is written to `notification_log`; 404/410 subscriptions are pruned.
+- SSRF guard: push subscription endpoints must be HTTPS on a known push service
+  (FCM, Mozilla, Apple, WNS); arbitrary URLs are refused.
+- Service worker `frontend/public/sw.js`: shows notifications (Critical uses
+  `requireInteraction` and a longer vibration), collapses by alarm tag with `renotify` on
+  escalation, focuses/opens the alarm on tap, relays pushes to open windows for the in-app
+  flash banner, handles `pushsubscriptionchange`. Manifest + generated icons (192/512/maskable,
+  badge, apple-touch) make it installable on Android and iOS 16.4+ home screens.
+- SSE now also carries `page` and `escalations` events.
+- Delivery runs on a 4-thread pool so slow push services never block alarm ingestion.
+- Not verifiable in this sandbox: delivery to a real phone (outbound push hosts are blocked
+  here). The crypto/headers path is exercised against pywebpush with a fake HTTP session; see
+  `docs/phone-push-setup.md` (Slice 7) for the manual phone test.
+- Tests: 184 passed.

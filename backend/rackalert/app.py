@@ -23,6 +23,12 @@ def create_app(settings: Settings | None = None, ctx: AppContext | None = None) 
         from .runtime import AlarmRuntime
 
         ctx.extras["runtime"] = AlarmRuntime(settings, ctx.db)
+    if "oncall" not in ctx.extras:
+        from .oncall import Dispatcher, OnCallService
+
+        ctx.extras["oncall"] = OnCallService(
+            settings, ctx.db, ctx.extras["runtime"], Dispatcher(settings, ctx.db)
+        )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -60,13 +66,14 @@ def create_app(settings: Settings | None = None, ctx: AppContext | None = None) 
         response.headers.setdefault("Cache-Control", "no-store")
         return response
 
-    from .api import alarms, audit_routes, auth, sim, stream
+    from .api import alarms, audit_routes, auth, oncall, sim, stream
 
     app.include_router(auth.router)
     app.include_router(audit_routes.router)
     app.include_router(alarms.router)
     app.include_router(sim.router)
     app.include_router(stream.router)
+    app.include_router(oncall.router)
 
     @app.get("/api/health")
     def health() -> dict:
