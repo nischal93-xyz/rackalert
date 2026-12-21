@@ -48,7 +48,7 @@ _Executive summary is added in Slice 7._
 ### Slice 3 — MQTT broker + data center simulator
 - `rackalert/catalog.py`: fictional "SITE-A" — 2 data halls, 4 CRAC, 8 rack-row inlet sensors,
   liquid-cooling CDU manifold, 2 UPS, 4 PDU, AHU, 6 leak-rope zones, Modbus TCP + BACnet/IP
-  gateways. 58 points, 41 alarm definitions (leak / UPS on battery / PDU trip / CDU flow loss /
+  gateways. 47 points, 47 alarm definitions, 17 of them P1 (leak / UPS on battery / PDU trip / CDU flow loss /
   CRAC HIHI are P1). A test asserts the nominal plant raises **zero** alarms over 300 s (no
   nuisance alarms) and that no IP-address-like strings exist in the catalog.
 - Simulator: first-order + Gaussian-noise process model, 9 fault scenarios (leak, CRAC fan fail
