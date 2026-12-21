@@ -98,3 +98,28 @@ _Executive summary is added in Slice 7._
   here). The crypto/headers path is exercised against pywebpush with a fake HTTP session; see
   `docs/phone-push-setup.md` (Slice 7) for the manual phone test.
 - Tests: 184 passed.
+
+### Slice 5 — Mobile-first HMI & alarm console
+- Next.js 16 (App Router) + React 19 + TypeScript + Tailwind v4. `/api/*` is rewritten to FastAPI
+  so the session cookie stays first-party and SSE needs no CORS (`compress: false` so the stream
+  is never gzip-buffered).
+- **Design system (per the project design brief):** shadcn/ui component contract on Radix primitives,
+  styled with IBM Carbon tokens (Gray 10 / Gray 100 themes, 2 px radius, 1 px borders, line tabs,
+  IBM Plex Sans/Mono self-hosted via `@fontsource`) and ISA-101 restraint: grey when normal, hue
+  only for alarm priority/status. Priority is double-coded (P-number + shape ◆▲■●), unacked alarms
+  blink at 1 Hz (off under `prefers-reduced-motion`), all numbers `tabular-nums`.
+  Light/dark via `next-themes` with `disableTransitionOnChange`.
+- Cut scope: the shadcn CLI could not reach ui.shadcn.com from the build sandbox, so the 15 shadcn
+  components used were written by hand following the shadcn source structure (cva + Radix + `cn`).
+- Screens: Alarm queue (filters: priority, state, area, unacked-only; dense table ≥ md, stacked
+  cards on phones), one-tap Alarm Detail sheet (bottom drawer on phones, right panel on desktop:
+  live sparkline with setpoint, location, history, Ack / Shelve with mandatory reason / Silence,
+  2FA prompt for P1), HMI overview grid (halls, rack rows, CRAC, PDU, leak zones, CDU, UPS, AHU,
+  gateways; bad-quality values dashed with "?"), On-call (enable push, test alert, ntfy topic,
+  escalation policy editor with step-up save, live escalations, delivery log), Security (QR
+  enrollment, recovery codes shown once with copy/download, sessions, filtered audit trail with
+  chain-verification badge). Persistent Active Alarms banner with flash + `role=alert`.
+- Step-up UX: any request answering 428 `step_up_required` opens one shared dialog, then retries
+  with the code; wrong / replayed codes keep the dialog open with a specific message.
+- Verified: `tsc` clean, `next build` clean, first visual pass at 1280×800 and 390×844 in light and
+  dark (`e2e/visual-audit.mjs`); fixed card overflow on phones, HMI value wrapping, session labels.

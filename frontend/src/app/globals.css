@@ -1,0 +1,183 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * RackAlert tokens — shadcn/ui variable contract, values from IBM Carbon's Gray
+ * family (Gray 10 / Gray 100 themes) with ISA-101 restraint: surfaces are neutral,
+ * hue is reserved for alarm priority and operational status only.
+ * See docs/design-system.md.
+ */
+:root {
+  --radius: 0.125rem; /* 2px — Carbon uses square/near-square corners */
+
+  --background: #f4f4f4; /* Carbon Gray 10 */
+  --foreground: #161616; /* Gray 100 */
+  --card: #ffffff;
+  --card-foreground: #161616;
+  --popover: #ffffff;
+  --popover-foreground: #161616;
+  --muted: #e8e8e8; /* Gray 10 hover */
+  --muted-foreground: #525252; /* Gray 70 — 7.8:1 on white */
+  --accent: #e0e0e0; /* Gray 20 */
+  --accent-foreground: #161616;
+  --border: #c6c6c6; /* Gray 30 */
+  --border-subtle: #e0e0e0;
+  --input: #8d8d8d; /* Gray 50 — 3:1 for form control boundaries */
+  --ring: #0f62fe; /* Carbon focus (Blue 60) — interaction only, never data */
+  --primary: #161616;
+  --primary-foreground: #ffffff;
+  --secondary: #e0e0e0;
+  --secondary-foreground: #161616;
+  --destructive: #da1e28;
+  --destructive-foreground: #ffffff;
+
+  /* Alarm priority (ISA-18.2 tiers). Fills + text ink chosen for >= 4.5:1. */
+  --p1: #da1e28; /* Red 60 */
+  --p1-foreground: #ffffff;
+  --p1-subtle: #fff1f1;
+  --p2: #ff832b; /* Orange 40 */
+  --p2-foreground: #161616;
+  --p2-subtle: #fff2e8;
+  --p3: #f1c21b; /* Yellow 30 */
+  --p3-foreground: #161616;
+  --p3-subtle: #fcf4d6;
+  --p4: #4a6fa5; /* slate-blue */
+  --p4-foreground: #ffffff;
+  --p4-subtle: #edf1f7;
+  --ok: #24a148; /* Green 50 — "Normal" */
+  --ok-foreground: #ffffff;
+  --stale: #8d8d8d; /* bad quality / comm loss */
+
+  --chart-line: #393939;
+  --chart-grid: #e0e0e0;
+}
+
+.dark {
+  --background: #161616; /* Gray 100 */
+  --foreground: #f4f4f4;
+  --card: #262626; /* Gray 90 */
+  --card-foreground: #f4f4f4;
+  --popover: #262626;
+  --popover-foreground: #f4f4f4;
+  --muted: #333333;
+  --muted-foreground: #c6c6c6; /* Gray 30 — 9.6:1 on Gray 90 */
+  --accent: #393939; /* Gray 80 */
+  --accent-foreground: #f4f4f4;
+  --border: #525252; /* Gray 70 */
+  --border-subtle: #393939;
+  --input: #8d8d8d;
+  --ring: #ffffff; /* Carbon dark-theme focus */
+  --primary: #f4f4f4;
+  --primary-foreground: #161616;
+  --secondary: #393939;
+  --secondary-foreground: #f4f4f4;
+  --destructive: #fa4d56;
+  --destructive-foreground: #161616;
+
+  --p1: #da1e28;
+  --p1-foreground: #ffffff;
+  --p1-subtle: #2d0709;
+  --p2: #ff832b;
+  --p2-foreground: #161616;
+  --p2-subtle: #3e1a00;
+  --p3: #f1c21b;
+  --p3-foreground: #161616;
+  --p3-subtle: #302400;
+  --p4: #78a9ff; /* lighter slate-blue step for the dark surface (3:1+) */
+  --p4-foreground: #161616;
+  --p4-subtle: #001d6c;
+  --ok: #42be65; /* Green 40 */
+  --ok-foreground: #161616;
+  --stale: #6f6f6f;
+
+  --chart-line: #c6c6c6;
+  --chart-grid: #393939;
+}
+
+@theme inline {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-border-subtle: var(--border-subtle);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-p1: var(--p1);
+  --color-p1-foreground: var(--p1-foreground);
+  --color-p1-subtle: var(--p1-subtle);
+  --color-p2: var(--p2);
+  --color-p2-foreground: var(--p2-foreground);
+  --color-p2-subtle: var(--p2-subtle);
+  --color-p3: var(--p3);
+  --color-p3-foreground: var(--p3-foreground);
+  --color-p3-subtle: var(--p3-subtle);
+  --color-p4: var(--p4);
+  --color-p4-foreground: var(--p4-foreground);
+  --color-p4-subtle: var(--p4-subtle);
+  --color-ok: var(--ok);
+  --color-ok-foreground: var(--ok-foreground);
+  --color-stale: var(--stale);
+  --color-chart-line: var(--chart-line);
+  --color-chart-grid: var(--chart-grid);
+
+  --radius-sm: calc(var(--radius));
+  --radius-md: calc(var(--radius) * 2);
+  --radius-lg: calc(var(--radius) * 2);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 14px; /* Carbon body-compact-01 */
+    line-height: 1.2857;
+    letter-spacing: 0.16px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+}
+
+/* ISA-101: unacknowledged alarms blink (1 Hz — well under the WCAG 3 flashes/s limit). */
+@keyframes unack-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.35; }
+}
+.unack-blink {
+  animation: unack-blink 1s steps(1, end) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .unack-blink { animation: none; }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}

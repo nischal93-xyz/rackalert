@@ -1,0 +1,14 @@
+{
+  "name": "rackalert-e2e",
+  "private": true,
+  "author": "Nischal (nischal93-xyz)",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "otpauth": "^9.6.0",
+    "typescript": "^7.1.2"
+  }
+}
