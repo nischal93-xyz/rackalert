@@ -14,6 +14,7 @@ class SafetyAction(StrEnum):
     UNSHELVE = "unshelve"
     SILENCE = "silence"
     ROSTER_EDIT = "roster_edit"
+    SECURITY_CHANGE = "security_change"
 
 
 ALARM_ACTIONS = {
@@ -26,13 +27,14 @@ ALARM_ACTIONS = {
 
 class StepUpPolicy:
     """Step-up is required for alarm actions on the configured priorities
-    (default: P1 Critical only) and always for roster / escalation edits."""
+    (default: P1 Critical only) and always for roster / escalation edits and
+    changes to a user's own second factor."""
 
     def __init__(self, priorities: Iterable[Priority] = (Priority.P1,)) -> None:
         self.priorities = frozenset(priorities)
 
     def requires_step_up(self, action: SafetyAction, priority: Priority | None = None) -> bool:
-        if action is SafetyAction.ROSTER_EDIT:
+        if action in (SafetyAction.ROSTER_EDIT, SafetyAction.SECURITY_CHANGE):
             return True
         if action in ALARM_ACTIONS:
             if priority is None:

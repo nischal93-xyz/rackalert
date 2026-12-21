@@ -11,6 +11,8 @@ aiomqtt>=2.3
 pywebpush>=2.0
 py-vapid>=1.9
 psycopg[binary]>=3.2
+cryptography>=42
+email-validator>=2.1
 
 [dev]
 pytest>=8
