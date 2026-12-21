@@ -99,6 +99,13 @@ Send test alert** (on iPhone, first *Add to Home Screen* and open it from there)
 each time the tunnel restarts and is public while it runs, so stop it with
 `docker compose --profile tunnel down` when you're done.
 
+### Host it permanently for free (fixed HTTPS link for friends)
+
+[docs/free-server.md](docs/free-server.md) walks through an Oracle Cloud Always Free VM:
+paste [`deploy/cloud-init.sh`](deploy/cloud-init.sh) when creating the VM, open ports 80/443,
+and about 15 minutes later RackAlert is live at `https://<public-ip>.sslip.io` with a real
+Let's Encrypt certificate. Signup is gated by an invite code you choose.
+
 ### Fault injection from the CLI
 
 ```bash

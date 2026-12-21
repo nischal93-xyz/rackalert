@@ -36,7 +36,18 @@ DB = Annotated[Session, Depends(get_db)]
 
 
 def client_ip(request: Request) -> str | None:
-    return request.client.host if request.client else None
+    """Peer address, or the real client from X-Forwarded-For behind trusted proxies.
+
+    ``trusted_proxy_hops`` counts the reverse proxies in front of the API that append
+    to X-Forwarded-For (Caddy in front of Next.js = 1; Next only passes it on).
+    Entries further left are client-controlled and are never trusted.
+    """
+    peer = request.client.host if request.client else None
+    hops = request.app.state.ctx.settings.trusted_proxy_hops
+    if hops <= 0:
+        return peer
+    chain = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+    return chain[-hops] if len(chain) >= hops else peer
 
 
 def get_current_session(request: Request, ctx: Ctx, db: DB) -> UserSession:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import secrets
 from datetime import datetime
 
@@ -34,6 +35,7 @@ class SignupIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=256)
     display_name: str = Field(min_length=1, max_length=80)
+    invite_code: str | None = Field(default=None, max_length=256)
 
 
 class LoginIn(BaseModel):
@@ -113,12 +115,24 @@ def _clear_cookies(response: Response, ctx) -> None:
 
 
 # ----------------------------------------------------------------- routes
+@router.get("/options")
+def options(ctx: Ctx) -> dict:
+    """Public, unauthenticated: tells the login page which signup fields to show."""
+    st = ctx.settings
+    return {"signup": st.allow_signup, "invite_code_required": st.signup_code is not None}
+
+
 @router.post("/signup", status_code=201)
 def signup(body: SignupIn, request: Request, ctx: Ctx, db: DB) -> UserOut:
     if not ctx.settings.allow_signup:
         raise api_error(403, "signup_disabled", "Self-service signup is disabled")
     if not ctx.ip_limiter.hit(f"signup:{client_ip(request)}"):
         raise api_error(429, "rate_limited", "Too many attempts")
+    expected = ctx.settings.signup_code
+    if expected is not None and not hmac.compare_digest(
+        (body.invite_code or "").strip().encode(), expected.get_secret_value().encode()
+    ):
+        raise api_error(403, "invalid_invite_code", "That invite code is not valid")
     email = body.email.lower()
     try:
         check_policy(body.password, email)

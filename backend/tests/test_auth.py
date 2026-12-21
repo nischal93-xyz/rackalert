@@ -131,6 +131,52 @@ class TestSignupLogin:
             )
             assert r.status_code == 403
 
+    def test_signup_invite_code(self, settings):
+        from fastapi.testclient import TestClient
+        from pydantic import SecretStr
+
+        from rackalert.app import create_app
+
+        settings.signup_code = SecretStr("friends-2026")
+        body = {"email": "x@example.com", "password": PASSWORD, "display_name": "X"}
+        with TestClient(create_app(settings), base_url="https://testserver") as c:
+            opts = c.get("/api/auth/options").json()
+            assert opts == {"signup": True, "invite_code_required": True}
+            r = c.post("/api/auth/signup", json=body)
+            assert r.status_code == 403 and r.json()["detail"]["code"] == "invalid_invite_code"
+            r = c.post("/api/auth/signup", json={**body, "invite_code": "wrong"})
+            assert r.status_code == 403
+            r = c.post("/api/auth/signup", json={**body, "invite_code": " friends-2026 "})
+            assert r.status_code == 201
+
+    def test_options_without_invite_code(self, client):
+        opts = client.get("/api/auth/options").json()
+        assert opts == {"signup": True, "invite_code_required": False}
+
+    def test_client_ip_behind_trusted_proxy(self, settings):
+        from fastapi.testclient import TestClient
+
+        from rackalert.app import create_app
+
+        settings.trusted_proxy_hops = 1
+        body = {"email": "x@example.com", "password": PASSWORD, "display_name": "X"}
+        with TestClient(create_app(settings), base_url="https://testserver") as c:
+            # The proxy appended the real client; the left entry is client-supplied.
+            r = c.post(
+                "/api/auth/signup", json=body, headers={"X-Forwarded-For": "6.6.6.6, 198.51.100.9"}
+            )
+            assert r.status_code == 201
+            ctx = c.app.state.ctx
+            with ctx.db.SessionLocal() as db:
+                from sqlalchemy import select
+
+                from rackalert.models import AuditLog
+
+                ip = db.execute(
+                    select(AuditLog.ip).where(AuditLog.action == "auth.signup")
+                ).scalar_one()
+            assert ip == "198.51.100.9"
+
     def test_login_sets_hardened_cookies(self, client):
         signup(client)
         r = login(client)

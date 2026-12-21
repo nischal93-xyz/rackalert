@@ -79,7 +79,7 @@ services:
     depends_on:
       api: { condition: service_healthy }
     ports:
-      - "3000:3000"
+      - "${RACKALERT_WEB_BIND:-0.0.0.0}:3000:3000" # set to 127.0.0.1 on a public server
     restart: unless-stopped
 
   # Optional HTTPS front door for testing on phones over the LAN:
@@ -101,6 +101,22 @@ services:
     profiles: ["tunnel"]
     image: cloudflare/cloudflared:latest
     command: ["tunnel", "--no-autoupdate", "--url", "http://web:3000"]
+    depends_on:
+      web: { condition: service_healthy }
+    restart: unless-stopped
+
+  # Permanent public server (e.g. a free cloud VM) with a real Let's Encrypt certificate.
+  # Set RACKALERT_DOMAIN in .env (e.g. 203.0.113.7.sslip.io) and open ports 80 and 443.
+  #   docker compose --profile public up -d --build      (see docs/free-server.md)
+  public:
+    profiles: ["public"]
+    image: caddy:2-alpine
+    command: ["caddy", "reverse-proxy", "--from", "${RACKALERT_DOMAIN:-localhost}", "--to", "web:3000"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
     depends_on:
       web: { condition: service_healthy }
     restart: unless-stopped

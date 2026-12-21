@@ -196,3 +196,10 @@ Carbon tokens with ISA-101 colour discipline.
   is currently Normal so reruns on a shared stack stay green; audit script leaves the plant healthy.
 - Final run: pytest 184 passed (real broker) / 183 + 1 skipped; Playwright 4/4 (62–128 ms);
   compose latency p50 11 ms.
+
+## Post-slice: permanent free hosting
+- Chosen host: Oracle Cloud Always Free VM (never sleeps, so escalation timers and the simulator keep running). Render free was rejected: it spins down after 15 min idle and its free Postgres expires after 30 days.
+- `deploy/cloud-init.sh` is a one-paste VM bootstrap: Docker, clone, fresh secrets, `--profile public` (Caddy + Let's Encrypt on `<ip>.sslip.io`). Guide: `docs/free-server.md`.
+- Added an invite code for signup (`RACKALERT_SIGNUP_CODE`, compared in constant time; the public `/api/auth/options` tells the UI when to show the field).
+- Added `RACKALERT_TRUSTED_PROXY_HOPS`. Measured: Next.js rewrites pass X-Forwarded-For through without appending, so Caddy -> Next -> API = 1 hop. Spoofed left-hand entries are ignored.
+- Tests: pytest 186 passed + 1 skipped (no broker). Verified the public profile locally: invite missing/wrong -> 403, correct -> 201, and the audit log records the real client IP. The Oracle VM itself was not tested from the sandbox.

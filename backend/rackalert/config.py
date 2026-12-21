@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -33,6 +33,16 @@ class Settings(BaseSettings):
     session_idle_minutes: int = 8 * 60
     session_absolute_hours: int = 24
     allow_signup: bool = True
+    # When set, self-service signup also requires this invite code (for public hosts).
+    signup_code: SecretStr | None = None
+    # Reverse proxies in front of the API that append to X-Forwarded-For (0 = trust none).
+    trusted_proxy_hops: int = 0
+
+    @field_validator("signup_code", mode="before")
+    @classmethod
+    def _blank_signup_code_is_none(cls, v):
+        # An empty RACKALERT_SIGNUP_CODE= line means "no invite code", not "empty code".
+        return None if isinstance(v, str) and not v.strip() else v
 
     # --- argon2id (RFC 9106 second recommended profile by default) -------------
     argon2_time_cost: int = 3

@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/components/auth-provider";
@@ -19,11 +19,19 @@ function LoginForm() {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [needCode, setNeedCode] = useState(false);
+  const [invite, setInvite] = useState("");
+  const [inviteRequired, setInviteRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const next = params.get("next");
   const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/alarms";
+
+  useEffect(() => {
+    api<{ invite_code_required: boolean }>("/api/auth/options")
+      .then((o) => setInviteRequired(o.invite_code_required))
+      .catch(() => {});
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -31,7 +39,9 @@ function LoginForm() {
     setError(null);
     try {
       if (mode === "signup") {
-        await api("/api/auth/signup", { body: { email, password, display_name: name } });
+        await api("/api/auth/signup", {
+          body: { email, password, display_name: name, invite_code: inviteRequired ? invite.trim() : undefined },
+        });
       }
       await api("/api/auth/login", { body: { email, password, code: needCode ? code.trim() : undefined } });
       const u = await refresh();
@@ -71,6 +81,13 @@ function LoginForm() {
                 <div className="grid gap-1.5">
                   <Label htmlFor="name">Display name</Label>
                   <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
+                </div>
+              )}
+              {mode === "signup" && inviteRequired && (
+                <div className="grid gap-1.5">
+                  <Label htmlFor="invite">Invite code</Label>
+                  <Input id="invite" value={invite} onChange={(e) => setInvite(e.target.value)} required autoComplete="off" />
+                  <p className="text-xs text-muted-foreground">Ask the person who runs this server for it.</p>
                 </div>
               )}
               <div className="grid gap-1.5">
