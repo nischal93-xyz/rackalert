@@ -61,7 +61,9 @@ class Settings(BaseSettings):
     ntfy_base_url: str | None = None
     ntfy_topic: str | None = None
     webhook_url: str | None = None
-    public_base_url: str = "http://localhost:3000"
+    # Absolute URL users open (used for ntfy/webhook links). Empty = relative links only;
+    # Web Push resolves relative links against the origin the phone installed the app from.
+    public_base_url: str = ""
 
     # --- simulator ----------------------------------------------------------------
     simulator_url: str = "http://localhost:8100"

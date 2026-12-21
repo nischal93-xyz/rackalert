@@ -219,19 +219,23 @@ class OnCallService:
             title=f"{prefix}P{int(p.priority)} {label}: {desc}"[:120],
             body=f"{area}{val}. Unacknowledged – tap to respond.",
             priority=int(p.priority),
-            url=f"{self.settings.public_base_url.rstrip('/')}/alarms?tag={p.tag}",
+            url=self._link(f"/alarms?tag={p.tag}"),
             tag=p.tag,
             step_index=p.step_index,
             escalated=p.escalated,
             ts=time.time(),
         )
 
+    def _link(self, path: str) -> str:
+        base = self.settings.public_base_url.rstrip("/")
+        return f"{base}{path}" if base else path
+
     def send_test(self, user_id: int) -> list[DeliveryResult]:
         n = Notification(
             title="RackAlert test alert",
             body="Phone push is working. This is a test – no action needed.",
             priority=2,
-            url=f"{self.settings.public_base_url.rstrip('/')}/oncall",
+            url=self._link("/oncall"),
             tag="test",
             kind="test",
             ts=time.time(),

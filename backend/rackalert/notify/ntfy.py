@@ -26,7 +26,8 @@ class NtfySender:
                     "Title": title,
                     "Priority": NTFY_PRIORITY.get(n.priority, "3"),
                     "Tags": NTFY_TAGS.get(n.priority, ""),
-                    "Click": n.url,
+                    # ntfy needs an absolute link; omit it when only a relative path is known
+                    **({"Click": n.url} if n.url.startswith(("http://", "https://")) else {}),
                 },
             )
         except httpx.HTTPError as e:

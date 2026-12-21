@@ -94,6 +94,16 @@ services:
     depends_on:
       - web
 
+  # Free public HTTPS link for phone testing, no account needed (Cloudflare quick tunnel):
+  #   ./scripts/phone-demo.sh   (or: docker compose --profile tunnel up -d --build)
+  tunnel:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:latest
+    command: ["tunnel", "--no-autoupdate", "--url", "http://web:3000"]
+    depends_on:
+      web: { condition: service_healthy }
+    restart: unless-stopped
+
 volumes:
   db-data:
   mqtt-data:

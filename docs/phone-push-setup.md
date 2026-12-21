@@ -21,7 +21,11 @@ right alarm.
 
 ## Option A: HTTPS tunnel (fastest, works on mobile data)
 
-Any HTTPS tunnel that forwards to `localhost:3000` works, for example Cloudflare Tunnel
+Built in: `./scripts/phone-demo.sh` (or `scripts\phone-demo.ps1` on Windows) runs the stack with
+the `tunnel` compose profile, which starts a free Cloudflare *quick tunnel* (no account) and prints
+the `https://….trycloudflare.com` link.
+
+Any other HTTPS tunnel that forwards to `localhost:3000` works, for example Cloudflare Tunnel
 (`cloudflared tunnel --url http://localhost:3000`) or Tailscale Funnel
 (`tailscale funnel 3000`). Open the printed `https://…` URL on the phone.
 

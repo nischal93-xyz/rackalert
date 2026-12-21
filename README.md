@@ -86,6 +86,19 @@ open http://localhost:3000
 5. **On-call** → add yourself as Primary (2FA again) → **Enable phone push** → **Send test alert**.
    For a real phone you need HTTPS; see [docs/phone-push-setup.md](docs/phone-push-setup.md).
 
+### See it on your phone (free HTTPS link, no accounts)
+
+```bash
+./scripts/phone-demo.sh                                   # macOS / Linux
+powershell -ExecutionPolicy Bypass -File scripts\phone-demo.ps1   # Windows
+```
+
+This starts the stack plus a Cloudflare quick tunnel and prints an `https://….trycloudflare.com`
+link. Open it on your phone, create an account, set up 2FA, then **On-call → Enable phone push →
+Send test alert** (on iPhone, first *Add to Home Screen* and open it from there). The link changes
+each time the tunnel restarts and is public while it runs, so stop it with
+`docker compose --profile tunnel down` when you're done.
+
 ### Fault injection from the CLI
 
 ```bash
