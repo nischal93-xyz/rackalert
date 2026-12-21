@@ -19,6 +19,10 @@ def create_app(settings: Settings | None = None, ctx: AppContext | None = None) 
     settings = settings or get_settings()
     ctx = ctx or AppContext.build(settings)
     ctx.db.create_all()
+    if "runtime" not in ctx.extras:
+        from .runtime import AlarmRuntime
+
+        ctx.extras["runtime"] = AlarmRuntime(settings, ctx.db)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -56,10 +60,13 @@ def create_app(settings: Settings | None = None, ctx: AppContext | None = None) 
         response.headers.setdefault("Cache-Control", "no-store")
         return response
 
-    from .api import audit_routes, auth
+    from .api import alarms, audit_routes, auth, sim, stream
 
     app.include_router(auth.router)
     app.include_router(audit_routes.router)
+    app.include_router(alarms.router)
+    app.include_router(sim.router)
+    app.include_router(stream.router)
 
     @app.get("/api/health")
     def health() -> dict:

@@ -65,6 +65,9 @@ class Settings(BaseSettings):
 
     # --- simulator ----------------------------------------------------------------
     simulator_url: str = "http://localhost:8100"
+    simulator_token: SecretStr | None = None
+    # Run the simulator inside the API process (no broker needed) when MQTT is disabled.
+    embedded_simulator: bool = False
 
 
 @lru_cache

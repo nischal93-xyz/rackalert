@@ -1,0 +1,10 @@
+# Simulator may only publish telemetry and its own status
+user rackalert-sim
+topic write rackalert/telemetry/#
+topic readwrite rackalert/sim/#
+
+# API reads telemetry and publishes alarm events for downstream consumers
+user rackalert-api
+topic read rackalert/telemetry/#
+topic read rackalert/sim/#
+topic readwrite rackalert/alarms/#

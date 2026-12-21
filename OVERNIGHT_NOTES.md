@@ -44,3 +44,31 @@ _Executive summary is added in Slice 7._
 - `scripts/bootstrap_dev.py` writes `.env` from `.env.example` with fresh Fernet, VAPID, webhook,
   Postgres and MQTT secrets.
 - Tests: 119 passed (68 domain + 51 auth/2FA/step-up/audit).
+
+### Slice 3 — MQTT broker + data center simulator
+- `rackalert/catalog.py`: fictional "SITE-A" — 2 data halls, 4 CRAC, 8 rack-row inlet sensors,
+  liquid-cooling CDU manifold, 2 UPS, 4 PDU, AHU, 6 leak-rope zones, Modbus TCP + BACnet/IP
+  gateways. 58 points, 41 alarm definitions (leak / UPS on battery / PDU trip / CDU flow loss /
+  CRAC HIHI are P1). A test asserts the nominal plant raises **zero** alarms over 300 s (no
+  nuisance alarms) and that no IP-address-like strings exist in the catalog.
+- Simulator: first-order + Gaussian-noise process model, 9 fault scenarios (leak, CRAC fan fail
+  incl. hall-wide rack inlet rise, high supply temp, UPS on battery with SOC drain, PDU trip,
+  AHU fan, filter clog, CDU flow loss, gateway comm loss → served points go `bad` quality and the
+  engine holds last state). Injection wakes the loop for an immediate publish.
+- Transport: `rackalert/telemetry/<point>` JSON, QoS 1. Broker requires username/password
+  (password file generated from env at container start) and an ACL: the simulator can only
+  write telemetry; the API reads telemetry and publishes `rackalert/alarms/<tag>` events.
+  Verified manually: anonymous rejected, a forged `alarms/` publish from the sim user is dropped.
+- Fault injection: simulator REST (`/faults`, token-protected), CLI `rackalert-sim
+  inject|clear|list|catalog|latency`, and `/api/sim/*` (engineer role, audited) which either
+  drives an embedded simulator or proxies to the standalone one.
+- Embedded mode (`RACKALERT_EMBEDDED_SIMULATOR=true`, MQTT off) runs the simulator inside the API
+  for a zero-dependency SQLite dev loop.
+- Alarm API: queue with priority/state/area/unacked filters, detail with 5-min trend + historian,
+  ack / shelve / unshelve / silence. Requests are dry-run on a copy of the alarm first so an
+  invalid action never burns a 2FA code. SSE `/api/stream` (snapshot + live alarm/telemetry).
+- Measured: inject → SSE alarm event **≈49 ms** through real Mosquitto (eclipse-mosquitto:2);
+  embedded-mode test asserts < 1 s.
+- Cut scope: alarm runtime state is in memory; on API restart the engine re-derives conditions
+  from live telemetry (unacked alarms re-annunciate). History/audit are persisted.
+- Tests: 159 passed (incl. MQTT integration against a real broker, skipped when none is set).
