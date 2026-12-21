@@ -1,9 +1,14 @@
 # RackAlert
 
+[![CI](https://github.com/nischal93-xyz/rackalert/actions/workflows/ci.yml/badge.svg)](https://github.com/nischal93-xyz/rackalert/actions/workflows/ci.yml)
+
 **Open-source, mobile-first alarm notification platform for data center and industrial HMIs.**
 A real-time companion app to a (simulated) BMS / EPMS / SCADA system: ISA-18.2 alarm lifecycle,
 on-call escalation, phone push via an installable PWA, and two-factor *double verification* for
 safety-critical actions.
+
+**At a glance:** FastAPI · Next.js · MQTT · PostgreSQL · Docker Compose. 180+ backend tests plus
+Playwright E2E run in CI, and an injected fault reaches the HMI in about 130 ms or less.
 
 > Everything in this repository uses **100 % synthetic facility data** (a fictional two-hall site
 > called `SITE-A`). There are no real site names, IP addresses, vendor configs or screenshots of
